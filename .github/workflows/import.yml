@@ -1,0 +1,27 @@
+name: Import ASH and TEA
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/import.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Copy verified files without overwriting existing ones
+        run: |
+          set -eu
+          base=https://raw.githubusercontent.com/Briaks01/ASH-TEA-site/adcf54075e215109ca406089e0c3c9d8b0051743
+          for file in index.html README.md; do
+            if [ ! -e "$file" ]; then
+              curl -fsSL "$base/$file" -o "$file"
+            fi
+          done
+          echo '972312314cb717c62b1d2e81ce03b549ed222ddde6711be267c0c1c4f9758efd  index.html' | sha256sum -c -
+          git add index.html README.md
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m 'Import ASH and TEA site'
+          git push origin HEAD:main
